@@ -9,7 +9,7 @@ Uygulamayı kendi bilgisayarınızda (lokalinizde) kurup çalıştırmak oldukç
 ## 💻 Gereksinimler
 
 - **Node.js** (v18 veya daha yeni bir sürüm)
-- **Python 3** (Laptop trafiğini yakalamak ve simüle etmek için)
+- **Python 3** (Ağ trafiğini yakalamak veya simüle etmek için)
 - Paket yöneticisi olarak **npm** (Node.js ile birlikte kurulur)
 
 ---
@@ -36,19 +36,22 @@ Tarayıcınızı açıp `http://localhost:3000` adresine giderek kontrol panelin
 
 ---
 
-## 📡 Gerçek Zamanlı Trafik Gönderimi (Laptop İzleme Ajanı)
+## 📡 Tüm Ev/Ofis Cihazlarını İzleme Yöntemleri
 
-Uygulama lokalde çalışırken, kendi bilgisayarınızdan çıkan canlı trafiği panele akıtmak için:
+Modeminize (örneğin **ZTE H3600P v9**) bağlı tüm telefon, akıllı TV, tablet ve diğer cihazların trafiğini izlemek için iki yöntem kullanabilirsiniz. Uygulama arayüzündeki **"Laptop'u Bağla"** (yeni adıyla Kurulum) sekmesinden ilgili kodları kopyalayabilirsiniz:
 
-1. Uygulama arayüzündeki **"Laptop'u Bağla"** sekmesine gidin.
-2. Sağ tarafta yer alan Python kodunu kopyalayın.
-3. Bilgisayarınızda `monitor.py` adında bir dosya oluşturun ve kopyaladığınız kodu bu dosyaya yapıştırın.
-4. Terminalde şu komutla izleyiciyi başlatın:
-   ```bash
-   python monitor.py
-   ```
+### 🛡️ Yöntem A: DNS Proxy Sunucusu (En Kararlı ve Önerilen)
+Bu yöntemde laptop'unuzu geçici bir yerel DNS sunucusuna dönüştürürsünüz.
+1. `dns_monitor.py` dosyasını oluşturun ve kodu yapıştırın.
+2. Terminali yönetici olarak açıp çalıştırın: `sudo python dns_monitor.py`
+3. ZTE H3600P v9 modem arayüzünüze girip **Yerel Ağ > LAN > DHCP Sunucusu** ayarlarından **Primary DNS (Birincil DNS)** değerini laptop'unuzun yerel IP adresi yapın.
+4. Artık ağdaki tüm cihazların sorguları laptop üzerinden geçecek ve panosunda gerçek zamanlı listelenecektir!
 
-Çalıştırdığınız an, laptop isminiz, yerel IP ve MAC adresiniz anında tarayıcınızdaki **Cihazlar** ve **Kontrol Paneli** ekranlarında canlı ve gerçek zamanlı olarak akmaya başlayacaktır!
+### ⚔️ Yöntem B: ARP Spoofing & Paket Koklayıcı (Sıfır Modem Ayarı)
+Modem ayarlarına dokunmadan ağ trafiğini laptop'a yönlendirerek DNS paketlerini yakalar.
+1. `pip install scapy` komutu ile gerekli kütüphaneyi yükleyin.
+2. `arp_monitor.py` dosyasını oluşturun ve kodu yapıştırın.
+3. Terminali yönetici olarak açıp çalıştırın: `sudo python arp_monitor.py`
 
 ---
 
