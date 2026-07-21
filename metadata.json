@@ -1,0 +1,6 @@
+{
+  "name": "Network Monitor",
+  "description": "Real-time router dashboard to track connected devices and internet traffic.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
