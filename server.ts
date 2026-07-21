@@ -11,41 +11,10 @@ async function startServer() {
   app.use(express.json());
 
   // In-memory data store for the router state
-  let devices: Record<string, Device> = {
-    "00:1A:2B:3C:4D:5E": {
-      id: "00:1A:2B:3C:4D:5E",
-      ip: "192.168.1.10",
-      name: "Alice's MacBook Pro",
-      type: "laptop",
-      connectedSince: new Date(Date.now() - 3600000 * 2).toISOString(),
-      lastActive: new Date().toISOString(),
-      isOnline: true,
-      totalBandwidth: 104857600, // 100 MB
-    },
-    "AA:BB:CC:DD:EE:FF": {
-      id: "AA:BB:CC:DD:EE:FF",
-      ip: "192.168.1.12",
-      name: "Smart TV - Living Room",
-      type: "iot",
-      connectedSince: new Date(Date.now() - 86400000).toISOString(),
-      lastActive: new Date().toISOString(),
-      isOnline: true,
-      totalBandwidth: 1048576000 * 2.4, // 2.4 GB
-    },
-    "11:22:33:44:55:66": {
-      id: "11:22:33:44:55:66",
-      ip: "192.168.1.15",
-      name: "Bob's iPhone 15",
-      type: "mobile",
-      connectedSince: new Date(Date.now() - 3600000 * 5).toISOString(),
-      lastActive: new Date().toISOString(),
-      isOnline: true,
-      totalBandwidth: 52428800, // 50 MB
-    }
-  };
+  let devices: Record<string, Device> = {};
 
   let recentConnections: ConnectionEvent[] = [];
-  let isSimulationActive = true;
+  let isSimulationActive = false;
 
   // API Routes
   app.get("/api/devices", (req, res) => {
@@ -97,9 +66,99 @@ async function startServer() {
     res.json(devices[id]);
   });
 
+  // Delete all devices
+  app.delete("/api/devices", (req, res) => {
+    devices = {};
+    recentConnections = [];
+    broadcast({ 
+      type: "INIT", 
+      payload: { 
+        devices: [], 
+        connections: [], 
+        simulationActive: isSimulationActive 
+      } 
+    });
+    res.json({ success: true });
+  });
+
+  // Delete specific device
+  app.delete("/api/devices/:id", (req, res) => {
+    const id = req.params.id;
+    if (devices[id]) {
+      delete devices[id];
+      recentConnections = recentConnections.filter(c => c.deviceId !== id);
+      broadcast({ 
+        type: "INIT", 
+        payload: { 
+          devices: Object.values(devices), 
+          connections: recentConnections, 
+          simulationActive: isSimulationActive 
+        } 
+      });
+      res.json({ success: true });
+    } else {
+      res.status(404).json({ error: "Device not found" });
+    }
+  });
+
   // Toggle background simulator
   app.post("/api/simulation/toggle", (req, res) => {
     isSimulationActive = !isSimulationActive;
+    
+    // If turning on simulation and we have no devices, populate mock ones
+    if (isSimulationActive && Object.keys(devices).length === 0) {
+      devices = {
+        "00:1A:2B:3C:4D:5E": {
+          id: "00:1A:2B:3C:4D:5E",
+          ip: "192.168.1.10",
+          name: "Alice's MacBook Pro",
+          type: "laptop",
+          connectedSince: new Date(Date.now() - 3600000 * 2).toISOString(),
+          lastActive: new Date().toISOString(),
+          isOnline: true,
+          totalBandwidth: 104857600, // 100 MB
+        },
+        "AA:BB:CC:DD:EE:FF": {
+          id: "AA:BB:CC:DD:EE:FF",
+          ip: "192.168.1.12",
+          name: "Smart TV - Living Room",
+          type: "iot",
+          connectedSince: new Date(Date.now() - 86400000).toISOString(),
+          lastActive: new Date().toISOString(),
+          isOnline: true,
+          totalBandwidth: 1048576000 * 2.4, // 2.4 GB
+        },
+        "11:22:33:44:55:66": {
+          id: "11:22:33:44:55:66",
+          ip: "192.168.1.15",
+          name: "Bob's iPhone 15",
+          type: "mobile",
+          connectedSince: new Date(Date.now() - 3600000 * 5).toISOString(),
+          lastActive: new Date().toISOString(),
+          isOnline: true,
+          totalBandwidth: 52428800, // 50 MB
+        }
+      };
+      broadcast({ 
+        type: "INIT", 
+        payload: { 
+          devices: Object.values(devices), 
+          connections: recentConnections, 
+          simulationActive: isSimulationActive 
+        } 
+      });
+    } else {
+      // Just notify status change
+      broadcast({ 
+        type: "INIT", 
+        payload: { 
+          devices: Object.values(devices), 
+          connections: recentConnections, 
+          simulationActive: isSimulationActive 
+        } 
+      });
+    }
+    
     res.json({ active: isSimulationActive });
   });
 
@@ -218,7 +277,7 @@ async function startServer() {
   } else {
     const distPath = path.join(process.cwd(), "dist");
     app.use(express.static(distPath));
-    app.get("*all", (req, res) => {
+    app.get("*", (req, res) => {
       res.sendFile(path.join(distPath, "index.html"));
     });
   }

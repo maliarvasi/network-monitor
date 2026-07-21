@@ -216,6 +216,42 @@ export default function App() {
     }
   };
 
+  const handleDeleteDevice = async (id: string) => {
+    if (window.confirm("Bu cihazı listeden ve trafik geçmişinden tamamen silmek istediğinize emin misiniz?")) {
+      try {
+        const res = await fetch(`/api/devices/${id}`, {
+          method: "DELETE"
+        });
+        if (res.ok) {
+          setDevices((prev) => {
+            const next = { ...prev };
+            delete next[id];
+            return next;
+          });
+          setConnections((prev) => prev.filter((c) => c.deviceId !== id));
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+  };
+
+  const handleClearAllDevices = async () => {
+    if (window.confirm("Tüm cihazları ve tüm gateway bağlantı geçmişini silmek istediğinize emin misiniz?")) {
+      try {
+        const res = await fetch("/api/devices", {
+          method: "DELETE"
+        });
+        if (res.ok) {
+          setDevices({});
+          setConnections([]);
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+  };
+
   // Copy python scripts for local monitoring methods
   const dnsScript = `import socket
 import json
@@ -868,17 +904,25 @@ except KeyboardInterrupt:
                     <h2 className="text-lg font-bold text-slate-950">Device Administration</h2>
                     <p className="text-xs text-slate-500 mt-0.5">Edit device nicknames, assign device category icons, or block/allow access.</p>
                   </div>
-                  <button 
-                    onClick={() => {
-                      setEditingDevice({ id: `MOCK:${Math.random().toString(36).substring(2, 6).toUpperCase()}`, name: "New Laptop", type: "laptop", ip: "192.168.1.50" });
-                      setEditName("Custom Dev Machine");
-                      setEditType("laptop");
-                      setEditIp("192.168.1.88");
-                    }}
-                    className="px-3.5 py-1.8 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-sm flex items-center gap-1.5 transition-all"
-                  >
-                    <Plus className="w-4 h-4" /> Add Mock Device
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button 
+                      onClick={handleClearAllDevices}
+                      className="px-3.5 py-1.8 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all"
+                    >
+                      <Trash2 className="w-4 h-4" /> Hepsini Temizle
+                    </button>
+                    <button 
+                      onClick={() => {
+                        setEditingDevice({ id: `MOCK:${Math.random().toString(36).substring(2, 6).toUpperCase()}`, name: "New Laptop", type: "laptop", ip: "192.168.1.50" });
+                        setEditName("Custom Dev Machine");
+                        setEditType("laptop");
+                        setEditIp("192.168.1.88");
+                      }}
+                      className="px-3.5 py-1.8 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-sm flex items-center gap-1.5 transition-all"
+                    >
+                      <Plus className="w-4 h-4" /> Add Mock Device
+                    </button>
+                  </div>
                 </div>
 
                 <div className="overflow-x-auto">
@@ -953,8 +997,16 @@ except KeyboardInterrupt:
                                     setEditIp(dev.ip);
                                   }}
                                   className="p-1.5 border border-slate-200 text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-50"
+                                  title="Düzenle"
                                 >
                                   <Edit2 className="w-3.5 h-3.5" />
+                                </button>
+                                <button 
+                                  onClick={() => handleDeleteDevice(dev.id)}
+                                  className="p-1.5 border border-rose-200 text-rose-600 hover:bg-rose-50 rounded-lg"
+                                  title="Sil"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
                                 </button>
                               </div>
                             </td>
